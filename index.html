@@ -1,112 +1,172 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lasik & Eye Surgery — Sales Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: var(--font-sans); }
-  .dash { padding: 1.25rem; }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
-  .top-bar h1 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
-  .top-bar .meta { font-size: 13px; color: var(--color-text-secondary); }
-  .upload-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 14px; cursor: pointer; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); color: var(--color-text-primary); }
-  .upload-btn:hover { background: var(--color-background-secondary); }
-  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.25rem; }
-  .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
-  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
-  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
-  .metric-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
-  .metric-up { color: #1D9E75; }
-  .metric-down { color: #D85A30; }
-  .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
-  .charts-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; }
-  .chart-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
-  .chart-sub { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary); }
-  .legend-item { display: flex; align-items: center; gap: 4px; }
-  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
-  .filter-row { display: flex; gap: 8px; margin-bottom: 1.25rem; align-items: center; }
-  .filter-row label { font-size: 12px; color: var(--color-text-secondary); }
-  .filter-row select { font-size: 12px; padding: 5px 10px; border-radius: var(--border-radius-md); }
-  .upload-overlay { display: none; position: relative; }
-  #csv-input { display: none; }
-  .no-data-msg { font-size: 13px; color: var(--color-text-secondary); text-align: center; padding: 1.5rem 0; }
-</style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+  :root {
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface2: #f0f2f5;
+    --border: #e2e5eb;
+    --text: #111827;
+    --text-secondary: #6b7280;
+    --blue: #185FA5;
+    --green: #1D9E75;
+    --orange: #D85A30;
+    --purple: #7F77DD;
+    --amber: #BA7517;
+    --pink: #D4537E;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* Layout */
+  .dash { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem;
+  }
+  .topbar h1 { font-size: 17px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 7px; }
+  .topbar h1 svg { width: 18px; height: 18px; stroke: var(--blue); fill: none; flex-shrink: 0; }
+  .topbar-meta { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+  .topbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .topbar-right select {
+    font-family: var(--font); font-size: 12px; padding: 6px 10px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); cursor: pointer; outline: none;
+  }
+  .topbar-right select:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(24,95,165,0.12); }
+  .upload-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font); font-size: 12px; font-weight: 500;
+    padding: 6px 14px; cursor: pointer;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: var(--radius-sm);
+    transition: background 0.15s;
+  }
+  .upload-btn:hover { background: #0e4a87; }
+  .upload-btn svg { width: 13px; height: 13px; stroke: #fff; fill: none; }
+  #csv-input { display: none; }
+
+  /* Metrics */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 10px; margin-bottom: 1rem;
+  }
+  .mc {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .mc-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .mc-val { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1.15; }
+  .mc-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+  /* Chart grid */
+  .row1 { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 10px; margin-bottom: 10px; }
+  .row2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .cc {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .ct { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .cs { font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .li { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+  .ld { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .row1, .row2 { grid-template-columns: 1fr; }
+    .topbar { flex-direction: column; }
+  }
+  @media (max-width: 440px) {
+    .metrics { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
 <div class="dash">
-  <div class="top-bar">
+  <div class="topbar">
     <div>
-      <h1><i class="ti ti-eye" aria-hidden="true" style="font-size:18px; vertical-align:-2px; margin-right:6px;"></i>Lasik & Eye Surgery — Sales Dashboard</h1>
-      <div class="meta" id="data-meta">Showing sample data · Upload CSV to load real data</div>
+      <h1>
+        <svg viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/></svg>
+        Lasik &amp; Eye Surgery — Sales Dashboard
+      </h1>
+      <div class="topbar-meta" id="data-meta">Showing sample data · Upload CSV to load real data</div>
     </div>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <select id="branch-filter" style="font-size:12px; padding:5px 10px; border-radius:var(--border-radius-md);">
-        <option value="all">All branches</option>
-      </select>
-      <select id="period-filter" style="font-size:12px; padding:5px 10px; border-radius:var(--border-radius-md);">
-        <option value="all">All periods</option>
-      </select>
+    <div class="topbar-right">
+      <select id="branch-filter"><option value="all">All branches</option></select>
+      <select id="period-filter"><option value="all">All periods</option></select>
       <label class="upload-btn">
-        <i class="ti ti-upload" aria-hidden="true"></i> Upload CSV
+        <svg viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload CSV
         <input type="file" id="csv-input" accept=".csv">
       </label>
     </div>
   </div>
 
   <div class="metrics">
-    <div class="metric-card">
-      <div class="metric-label">Total revenue</div>
-      <div class="metric-value" id="m-revenue">$0</div>
-      <div class="metric-sub metric-up" id="m-revenue-sub">—</div>
+    <div class="mc"><div class="mc-label">Total revenue</div><div class="mc-val" id="m-rev">—</div><div class="mc-sub" id="m-rev-s">—</div></div>
+    <div class="mc"><div class="mc-label">Transactions</div><div class="mc-val" id="m-txn">—</div><div class="mc-sub" id="m-txn-s">—</div></div>
+    <div class="mc"><div class="mc-label">Avg. ticket size</div><div class="mc-val" id="m-avg">—</div><div class="mc-sub" id="m-avg-s">—</div></div>
+    <div class="mc"><div class="mc-label">Unique customers</div><div class="mc-val" id="m-cus">—</div><div class="mc-sub" id="m-cus-s">—</div></div>
+  </div>
+
+  <div class="row1">
+    <div class="cc">
+      <div class="ct">Sales trend</div>
+      <div class="cs">Monthly revenue over time</div>
+      <div style="position:relative;height:210px;"><canvas id="trendChart"></canvas></div>
     </div>
-    <div class="metric-card">
-      <div class="metric-label">Transactions</div>
-      <div class="metric-value" id="m-txns">0</div>
-      <div class="metric-sub" id="m-txns-sub">—</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Avg. ticket size</div>
-      <div class="metric-value" id="m-avg">$0</div>
-      <div class="metric-sub" id="m-avg-sub">—</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Unique customers</div>
-      <div class="metric-value" id="m-cus">0</div>
-      <div class="metric-sub" id="m-cus-sub">—</div>
+    <div class="cc">
+      <div class="ct">Sales by service</div>
+      <div class="cs">Revenue share per service category</div>
+      <div id="svc-leg" class="legend"></div>
+      <div style="position:relative;height:170px;"><canvas id="svcChart"></canvas></div>
     </div>
   </div>
 
-  <div class="charts-row">
-    <div class="chart-card">
-      <div class="chart-title">Sales trend</div>
-      <div class="chart-sub">Monthly revenue over time</div>
-      <div style="position:relative; height:220px;"><canvas id="trendChart" role="img" aria-label="Monthly sales trend line chart">Monthly sales trend</canvas></div>
+  <div class="row2">
+    <div class="cc">
+      <div class="ct">Sales by branch</div>
+      <div class="cs">Revenue contribution per location</div>
+      <div style="position:relative;" id="branchWrap"><canvas id="branchChart"></canvas></div>
     </div>
-    <div class="chart-card">
-      <div class="chart-title">Sales by service</div>
-      <div class="chart-sub">Revenue share per service category</div>
-      <div id="service-legend" class="legend"></div>
-      <div style="position:relative; height:180px;"><canvas id="serviceChart" role="img" aria-label="Donut chart of revenue by service">Revenue by service</canvas></div>
-    </div>
-  </div>
-
-  <div class="charts-row2">
-    <div class="chart-card">
-      <div class="chart-title">Sales by branch</div>
-      <div class="chart-sub">Revenue contribution per location</div>
-      <div style="position:relative; height:220px;"><canvas id="branchChart" role="img" aria-label="Horizontal bar chart of revenue by branch">Revenue by branch</canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title">Customer segments</div>
-      <div class="chart-sub">Transaction volume by segment</div>
-      <div id="seg-legend" class="legend"></div>
-      <div style="position:relative; height:180px;"><canvas id="segChart" role="img" aria-label="Bar chart of transactions by customer segment">Transactions by segment</canvas></div>
+    <div class="cc">
+      <div class="ct">Customer segments</div>
+      <div class="cs">Transaction volume by segment</div>
+      <div id="seg-leg" class="legend"></div>
+      <div style="position:relative;height:170px;"><canvas id="segChart"></canvas></div>
     </div>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
-const SAMPLE = [
+const SAMPLE=[
   {cus_id:'C001',txn_id:'T001',service:'LASIK',branch:'Bangkok Central',revenue:85000,segment:'Premium',date:'2024-01'},
   {cus_id:'C002',txn_id:'T002',service:'PRK',branch:'Chiang Mai',revenue:62000,segment:'Standard',date:'2024-01'},
   {cus_id:'C003',txn_id:'T003',service:'Cataract Surgery',branch:'Bangkok Central',revenue:120000,segment:'Premium',date:'2024-02'},
@@ -119,51 +179,43 @@ const SAMPLE = [
   {cus_id:'C010',txn_id:'T010',service:'LASIK',branch:'Phuket',revenue:80000,segment:'Standard',date:'2024-05'},
   {cus_id:'C011',txn_id:'T011',service:'ICL',branch:'Bangkok Central',revenue:98000,segment:'Premium',date:'2024-06'},
   {cus_id:'C001',txn_id:'T012',service:'LASIK',branch:'Bangkok Central',revenue:85000,segment:'Premium',date:'2024-06'},
-  {cus_id:'C012',txn_id:'T013',service:'Glaucoma Treatment',branch:'Chiang Mai',revenue:52000,segment:'Insurance',date:'2024-07'},
-  {cus_id:'C013',txn_id:'T014',service:'PRK',branch:'Phuket',revenue:65000,segment:'Standard',date:'2024-07'},
-  {cus_id:'C014',txn_id:'T015',service:'LASIK',branch:'Bangkok Central',revenue:88000,segment:'Premium',date:'2024-08'},
-  {cus_id:'C015',txn_id:'T016',service:'Cataract Surgery',branch:'Phuket',revenue:118000,segment:'Insurance',date:'2024-08'},
-  {cus_id:'C016',txn_id:'T017',service:'ICL',branch:'Chiang Mai',revenue:92000,segment:'Premium',date:'2024-09'},
-  {cus_id:'C017',txn_id:'T018',service:'LASIK',branch:'Bangkok Central',revenue:84000,segment:'Standard',date:'2024-09'},
-  {cus_id:'C018',txn_id:'T019',service:'Glaucoma Treatment',branch:'Phuket',revenue:58000,segment:'Insurance',date:'2024-10'},
-  {cus_id:'C019',txn_id:'T020',service:'PRK',branch:'Bangkok Central',revenue:70000,segment:'Standard',date:'2024-10'},
-  {cus_id:'C020',txn_id:'T021',service:'LASIK',branch:'Chiang Mai',revenue:79000,segment:'Standard',date:'2024-11'},
-  {cus_id:'C021',txn_id:'T022',service:'Cataract Surgery',branch:'Bangkok Central',revenue:122000,segment:'Premium',date:'2024-11'},
-  {cus_id:'C022',txn_id:'T023',service:'ICL',branch:'Phuket',revenue:97000,segment:'Premium',date:'2024-12'},
-  {cus_id:'C023',txn_id:'T024',service:'LASIK',branch:'Chiang Mai',revenue:83000,segment:'Standard',date:'2024-12'},
+  {cus_id:'C012',txn_id:'T012b',service:'Glaucoma Treatment',branch:'Chiang Mai',revenue:52000,segment:'Insurance',date:'2024-07'},
+  {cus_id:'C013',txn_id:'T013',service:'PRK',branch:'Phuket',revenue:65000,segment:'Standard',date:'2024-07'},
+  {cus_id:'C014',txn_id:'T014',service:'LASIK',branch:'Bangkok Central',revenue:88000,segment:'Premium',date:'2024-08'},
+  {cus_id:'C015',txn_id:'T015',service:'Cataract Surgery',branch:'Phuket',revenue:118000,segment:'Insurance',date:'2024-08'},
+  {cus_id:'C016',txn_id:'T016',service:'ICL',branch:'Chiang Mai',revenue:92000,segment:'Premium',date:'2024-09'},
+  {cus_id:'C017',txn_id:'T017',service:'LASIK',branch:'Bangkok Central',revenue:84000,segment:'Standard',date:'2024-09'},
+  {cus_id:'C018',txn_id:'T018',service:'Glaucoma Treatment',branch:'Phuket',revenue:58000,segment:'Insurance',date:'2024-10'},
+  {cus_id:'C019',txn_id:'T019',service:'PRK',branch:'Bangkok Central',revenue:70000,segment:'Standard',date:'2024-10'},
+  {cus_id:'C020',txn_id:'T020',service:'LASIK',branch:'Chiang Mai',revenue:79000,segment:'Standard',date:'2024-11'},
+  {cus_id:'C021',txn_id:'T021',service:'Cataract Surgery',branch:'Bangkok Central',revenue:122000,segment:'Premium',date:'2024-11'},
+  {cus_id:'C022',txn_id:'T022',service:'ICL',branch:'Phuket',revenue:97000,segment:'Premium',date:'2024-12'},
+  {cus_id:'C023',txn_id:'T023',service:'LASIK',branch:'Chiang Mai',revenue:83000,segment:'Standard',date:'2024-12'},
 ];
 
-const PALETTE = ['#3266ad','#1D9E75','#D85A30','#7F77DD','#BA7517','#D4537E','#378ADD','#639922'];
+const PAL=['#185FA5','#1D9E75','#D85A30','#7F77DD','#BA7517','#D4537E','#378ADD','#639922'];
+const PAL_SEG=['#D85A30','#7F77DD','#BA7517','#1D9E75'];
 
-let allData = SAMPLE;
-let charts = {};
+let allData=SAMPLE, charts={};
 
-function fmt(n){return '$'+(n>=1000000?(n/1000000).toFixed(1)+'M':n>=1000?(n/1000).toFixed(0)+'K':n.toLocaleString());}
-function fmtFull(n){return '$'+Math.round(n).toLocaleString();}
-
-function groupBy(arr,key){
-  return arr.reduce((acc,r)=>{acc[r[key]]=(acc[r[key]]||0)+r.revenue;return acc;},{});
-}
-function groupCount(arr,key){
-  return arr.reduce((acc,r)=>{acc[r[key]]=(acc[r[key]]||0)+1;return acc;},{});
-}
+function fmt(n){return n>=1000000?'$'+(n/1000000).toFixed(1)+'M':n>=1000?'$'+(n/1000).toFixed(0)+'K':'$'+Math.round(n).toLocaleString();}
+function groupRev(arr,key){return arr.reduce((a,r)=>{a[r[key]]=(a[r[key]]||0)+r.revenue;return a;},{});}
+function groupCnt(arr,key){return arr.reduce((a,r)=>{a[r[key]]=(a[r[key]]||0)+1;return a;},{});}
 
 function buildFilters(data){
   const branches=[...new Set(data.map(r=>r.branch))].sort();
   const bf=document.getElementById('branch-filter');
-  const curr=bf.value;
+  const bv=bf.value;
   bf.innerHTML='<option value="all">All branches</option>'+branches.map(b=>`<option value="${b}">${b}</option>`).join('');
-  if(branches.includes(curr))bf.value=curr;
-
-  const dates=[...new Set(data.map(r=>r.date||''))].filter(Boolean).sort();
-  const months=[...new Set(dates.map(d=>d.slice(0,7)))].sort();
+  if(branches.includes(bv))bf.value=bv;
+  const months=[...new Set(data.map(r=>(r.date||'').slice(0,7)).filter(Boolean))].sort();
   const pf=document.getElementById('period-filter');
-  const currp=pf.value;
+  const pv=pf.value;
   pf.innerHTML='<option value="all">All periods</option>'+months.map(m=>`<option value="${m}">${m}</option>`).join('');
-  if(months.includes(currp))pf.value=currp;
+  if(months.includes(pv))pf.value=pv;
 }
 
-function filteredData(){
+function filtered(){
   let d=allData;
   const b=document.getElementById('branch-filter').value;
   const p=document.getElementById('period-filter').value;
@@ -172,118 +224,114 @@ function filteredData(){
   return d;
 }
 
-function updateMetrics(data){
-  const rev=data.reduce((s,r)=>s+r.revenue,0);
-  const txns=data.length;
-  const avg=txns?rev/txns:0;
-  const cus=new Set(data.map(r=>r.cus_id)).size;
-  document.getElementById('m-revenue').textContent=fmt(rev);
-  document.getElementById('m-txns').textContent=txns.toLocaleString();
-  document.getElementById('m-avg').textContent=fmt(avg);
-  document.getElementById('m-cus').textContent=cus.toLocaleString();
-  document.getElementById('m-revenue-sub').textContent=txns+' transactions recorded';
-  document.getElementById('m-txns-sub').textContent=cus+' unique customers';
-  document.getElementById('m-avg-sub').textContent='per transaction';
-  document.getElementById('m-cus-sub').textContent=fmtFull(rev)+' total';
+function setLegendWithPct(elId,labels,vals,colors){
+  const total=vals.reduce((a,b)=>a+b,0);
+  document.getElementById(elId).innerHTML=labels.map((l,i)=>
+    `<span class="li"><span class="ld" style="background:${colors[i%colors.length]}"></span>${l}${total?' '+Math.round(vals[i]/total*100)+'%':''}</span>`
+  ).join('');
 }
 
-function makeLegend(elId,labels,colors){
-  const el=document.getElementById(elId);
-  el.innerHTML=labels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span>${l}</span>`).join('');
-}
+function kill(k){if(charts[k]){charts[k].destroy();delete charts[k];}}
 
-function trendData(data){
-  const byMonth={};
-  data.forEach(r=>{
-    const m=r.date?(r.date.slice(0,7)):'Unknown';
-    byMonth[m]=(byMonth[m]||0)+r.revenue;
-  });
-  const sorted=Object.keys(byMonth).sort();
-  return {labels:sorted,values:sorted.map(m=>byMonth[m])};
-}
-
-function destroyChart(key){if(charts[key]){charts[key].destroy();delete charts[key];}}
-
-function renderCharts(data){
-  const trend=trendData(data);
-  destroyChart('trend');
-  charts.trend=new Chart(document.getElementById('trendChart'),{
-    type:'line',
-    data:{labels:trend.labels,datasets:[{label:'Revenue',data:trend.values,borderColor:'#3266ad',backgroundColor:'rgba(50,102,173,0.08)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#3266ad'}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{autoSkip:true,maxRotation:45},grid:{display:false}}}}
-  });
-
-  const svc=groupBy(data,'service');
-  const svcLabels=Object.keys(svc).sort((a,b)=>svc[b]-svc[a]);
-  const svcVals=svcLabels.map(k=>svc[k]);
-  const total=svcVals.reduce((a,b)=>a+b,0);
-  makeLegend('service-legend',svcLabels.map((l,i)=>`${l} ${total?Math.round(svcVals[i]/total*100)+'%':''}`),PALETTE);
-  destroyChart('service');
-  charts.service=new Chart(document.getElementById('serviceChart'),{
-    type:'doughnut',
-    data:{labels:svcLabels,datasets:[{data:svcVals,backgroundColor:PALETTE.slice(0,svcLabels.length),borderWidth:2,borderColor:'transparent'}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const v=ctx.parsed;const pct=total?Math.round(v/total*100):0;return ` ${fmt(v)} (${pct}%)`;}}}}}
-  });
-
-  const br=groupBy(data,'branch');
-  const brLabels=Object.keys(br).sort((a,b)=>br[b]-br[a]);
-  destroyChart('branch');
-  const brH=Math.max(200,brLabels.length*44+60);
-  document.getElementById('branchChart').parentElement.style.height=brH+'px';
-  charts.branch=new Chart(document.getElementById('branchChart'),{
-    type:'bar',
-    data:{labels:brLabels,datasets:[{label:'Revenue',data:brLabels.map(k=>br[k]),backgroundColor:PALETTE[0]+'cc',borderColor:PALETTE[0],borderWidth:1,borderRadius:4}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(128,128,128,0.1)'}},y:{grid:{display:false}}}}
-  });
-
-  const seg=groupCount(data,'segment');
-  const segLabels=Object.keys(seg).sort((a,b)=>seg[b]-seg[a]);
-  const segVals=segLabels.map(k=>seg[k]);
-  const segTotal=segVals.reduce((a,b)=>a+b,0);
-  makeLegend('seg-legend',segLabels.map((l,i)=>`${l} ${segTotal?Math.round(segVals[i]/segTotal*100)+'%':''}`),PALETTE.slice(2));
-  destroyChart('seg');
-  charts.seg=new Chart(document.getElementById('segChart'),{
-    type:'bar',
-    data:{labels:segLabels,datasets:[{data:segVals,backgroundColor:PALETTE.slice(2,2+segLabels.length),borderWidth:0,borderRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>v},grid:{color:'rgba(128,128,128,0.1)'}}}}
-  });
-}
+const FONT="'Inter', system-ui, sans-serif";
+const TICK_COLOR='#6b7280';
+const GRID_COLOR='rgba(0,0,0,0.06)';
 
 function render(){
-  const data=filteredData();
-  updateMetrics(data);
-  renderCharts(data);
+  const data=filtered();
+  const rev=data.reduce((s,r)=>s+r.revenue,0);
+  const txns=data.length;
+  const cus=new Set(data.map(r=>r.cus_id)).size;
+  document.getElementById('m-rev').textContent=fmt(rev);
+  document.getElementById('m-rev-s').textContent=txns+' transactions recorded';
+  document.getElementById('m-txn').textContent=txns.toLocaleString();
+  document.getElementById('m-txn-s').textContent=cus+' unique customers';
+  document.getElementById('m-avg').textContent=txns?fmt(rev/txns):'—';
+  document.getElementById('m-avg-s').textContent='per transaction';
+  document.getElementById('m-cus').textContent=cus.toLocaleString();
+  document.getElementById('m-cus-s').textContent='$'+Math.round(rev).toLocaleString()+' total';
+
+  // Trend
+  const byM={};
+  data.forEach(r=>{const m=(r.date||'Unknown').slice(0,7);byM[m]=(byM[m]||0)+r.revenue;});
+  const mKeys=Object.keys(byM).sort();
+  kill('trend');
+  charts.trend=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:mKeys,datasets:[{label:'Revenue',data:mKeys.map(k=>byM[k]),borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#185FA5',pointBorderColor:'#fff',pointBorderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      y:{ticks:{callback:v=>fmt(v),font:{family:FONT,size:10},color:TICK_COLOR},grid:{color:GRID_COLOR},border:{display:false}},
+      x:{ticks:{font:{family:FONT,size:10},color:TICK_COLOR,maxRotation:45,autoSkip:true},grid:{display:false},border:{display:false}}
+    }}
+  });
+
+  // Service donut
+  const svc=groupRev(data,'service');
+  const svcL=Object.keys(svc).sort((a,b)=>svc[b]-svc[a]);
+  const svcV=svcL.map(k=>svc[k]);
+  setLegendWithPct('svc-leg',svcL,svcV,PAL);
+  kill('svc');
+  charts.svc=new Chart(document.getElementById('svcChart'),{
+    type:'doughnut',
+    data:{labels:svcL,datasets:[{data:svcV,backgroundColor:PAL.slice(0,svcL.length),borderWidth:2,borderColor:'#ffffff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const t=svcV.reduce((a,b)=>a+b,0);return ` ${fmt(ctx.parsed)} (${t?Math.round(ctx.parsed/t*100):0}%)`;}}}}}
+  });
+
+  // Branch bar
+  const br=groupRev(data,'branch');
+  const brL=Object.keys(br).sort((a,b)=>br[b]-br[a]);
+  const brH=Math.max(160,brL.length*50+50);
+  document.getElementById('branchWrap').style.height=brH+'px';
+  kill('branch');
+  charts.branch=new Chart(document.getElementById('branchChart'),{
+    type:'bar',
+    data:{labels:brL,datasets:[{label:'Revenue',data:brL.map(k=>br[k]),backgroundColor:'#185FA5',hoverBackgroundColor:'#0e4a87',borderRadius:3,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      x:{ticks:{callback:v=>fmt(v),font:{family:FONT,size:10},color:TICK_COLOR},grid:{color:GRID_COLOR},border:{display:false}},
+      y:{ticks:{font:{family:FONT,size:11},color:TICK_COLOR},grid:{display:false},border:{display:false}}
+    }}
+  });
+
+  // Segment bar
+  const seg=groupCnt(data,'segment');
+  const segL=Object.keys(seg).sort((a,b)=>seg[b]-seg[a]);
+  const segV=segL.map(k=>seg[k]);
+  setLegendWithPct('seg-leg',segL,segV,PAL_SEG);
+  kill('seg');
+  charts.seg=new Chart(document.getElementById('segChart'),{
+    type:'bar',
+    data:{labels:segL,datasets:[{data:segV,backgroundColor:PAL_SEG.slice(0,segL.length),borderRadius:3,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      x:{ticks:{font:{family:FONT,size:11},color:TICK_COLOR},grid:{display:false},border:{display:false}},
+      y:{ticks:{font:{family:FONT,size:10},color:TICK_COLOR,stepSize:1},grid:{color:GRID_COLOR},border:{display:false}}
+    }}
+  });
 }
 
 document.getElementById('branch-filter').addEventListener('change',render);
 document.getElementById('period-filter').addEventListener('change',render);
-
 document.getElementById('csv-input').addEventListener('change',function(e){
-  const file=e.target.files[0];
-  if(!file)return;
-  Papa.parse(file,{
-    header:true,skipEmptyLines:true,
-    complete:function(res){
-      const rows=res.data.map(r=>({
-        cus_id:(r.cus_id||r['Customer ID']||'').trim(),
-        txn_id:(r.txn_id||r['Transaction ID']||'').trim(),
-        service:(r.service||r['Service']||'').trim(),
-        branch:(r.branch||r['Branch']||'').trim(),
-        revenue:parseFloat(r.revenue||r['Revenue']||0),
-        segment:(r.segment||r['Segment']||'').trim(),
-        date:(r.date||r['Date']||'').trim().slice(0,7),
-      })).filter(r=>r.txn_id&&r.revenue>0);
-      if(rows.length===0){alert('No valid rows found. Check column names: cus_id, txn_id, service, branch, revenue, segment');return;}
-      allData=rows;
-      buildFilters(allData);
-      document.getElementById('data-meta').textContent=`${rows.length} rows loaded from ${file.name}`;
-      render();
-    },
-    error:function(){alert('Could not parse CSV. Please check the file format.');}
-  });
+  const file=e.target.files[0];if(!file)return;
+  Papa.parse(file,{header:true,skipEmptyLines:true,complete:function(res){
+    const rows=res.data.map(r=>({
+      cus_id:(r.cus_id||r['Customer ID']||'').trim(),
+      txn_id:(r.txn_id||r['Transaction ID']||'').trim(),
+      service:(r.service||r['Service']||'').trim(),
+      branch:(r.branch||r['Branch']||'').trim(),
+      revenue:parseFloat(r.revenue||r['Revenue']||0),
+      segment:(r.segment||r['Segment']||'').trim(),
+      date:(r.date||r['Date']||'').trim().slice(0,7),
+    })).filter(r=>r.txn_id&&r.revenue>0);
+    if(!rows.length){alert('No valid rows found. Check columns: cus_id, txn_id, service, branch, revenue, segment');return;}
+    allData=rows;
+    buildFilters(allData);
+    document.getElementById('data-meta').textContent=rows.length+' rows loaded from '+file.name;
+    render();
+  }});
   this.value='';
 });
 
-buildFilters(allData);
-render();
+buildFilters(allData);render();
 </script>
+</body>
+</html>
