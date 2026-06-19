@@ -1,0 +1,289 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .dash { padding: 1.25rem; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .top-bar h1 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .top-bar .meta { font-size: 13px; color: var(--color-text-secondary); }
+  .upload-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 14px; cursor: pointer; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); color: var(--color-text-primary); }
+  .upload-btn:hover { background: var(--color-background-secondary); }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .metric-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+  .metric-up { color: #1D9E75; }
+  .metric-down { color: #D85A30; }
+  .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .charts-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; }
+  .chart-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .chart-sub { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary); }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .filter-row { display: flex; gap: 8px; margin-bottom: 1.25rem; align-items: center; }
+  .filter-row label { font-size: 12px; color: var(--color-text-secondary); }
+  .filter-row select { font-size: 12px; padding: 5px 10px; border-radius: var(--border-radius-md); }
+  .upload-overlay { display: none; position: relative; }
+  #csv-input { display: none; }
+  .no-data-msg { font-size: 13px; color: var(--color-text-secondary); text-align: center; padding: 1.5rem 0; }
+</style>
+
+<div class="dash">
+  <div class="top-bar">
+    <div>
+      <h1><i class="ti ti-eye" aria-hidden="true" style="font-size:18px; vertical-align:-2px; margin-right:6px;"></i>Lasik & Eye Surgery — Sales Dashboard</h1>
+      <div class="meta" id="data-meta">Showing sample data · Upload CSV to load real data</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <select id="branch-filter" style="font-size:12px; padding:5px 10px; border-radius:var(--border-radius-md);">
+        <option value="all">All branches</option>
+      </select>
+      <select id="period-filter" style="font-size:12px; padding:5px 10px; border-radius:var(--border-radius-md);">
+        <option value="all">All periods</option>
+      </select>
+      <label class="upload-btn">
+        <i class="ti ti-upload" aria-hidden="true"></i> Upload CSV
+        <input type="file" id="csv-input" accept=".csv">
+      </label>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Total revenue</div>
+      <div class="metric-value" id="m-revenue">$0</div>
+      <div class="metric-sub metric-up" id="m-revenue-sub">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Transactions</div>
+      <div class="metric-value" id="m-txns">0</div>
+      <div class="metric-sub" id="m-txns-sub">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg. ticket size</div>
+      <div class="metric-value" id="m-avg">$0</div>
+      <div class="metric-sub" id="m-avg-sub">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Unique customers</div>
+      <div class="metric-value" id="m-cus">0</div>
+      <div class="metric-sub" id="m-cus-sub">—</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Sales trend</div>
+      <div class="chart-sub">Monthly revenue over time</div>
+      <div style="position:relative; height:220px;"><canvas id="trendChart" role="img" aria-label="Monthly sales trend line chart">Monthly sales trend</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Sales by service</div>
+      <div class="chart-sub">Revenue share per service category</div>
+      <div id="service-legend" class="legend"></div>
+      <div style="position:relative; height:180px;"><canvas id="serviceChart" role="img" aria-label="Donut chart of revenue by service">Revenue by service</canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-title">Sales by branch</div>
+      <div class="chart-sub">Revenue contribution per location</div>
+      <div style="position:relative; height:220px;"><canvas id="branchChart" role="img" aria-label="Horizontal bar chart of revenue by branch">Revenue by branch</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Customer segments</div>
+      <div class="chart-sub">Transaction volume by segment</div>
+      <div id="seg-legend" class="legend"></div>
+      <div style="position:relative; height:180px;"><canvas id="segChart" role="img" aria-label="Bar chart of transactions by customer segment">Transactions by segment</canvas></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+const SAMPLE = [
+  {cus_id:'C001',txn_id:'T001',service:'LASIK',branch:'Bangkok Central',revenue:85000,segment:'Premium',date:'2024-01'},
+  {cus_id:'C002',txn_id:'T002',service:'PRK',branch:'Chiang Mai',revenue:62000,segment:'Standard',date:'2024-01'},
+  {cus_id:'C003',txn_id:'T003',service:'Cataract Surgery',branch:'Bangkok Central',revenue:120000,segment:'Premium',date:'2024-02'},
+  {cus_id:'C004',txn_id:'T004',service:'LASIK',branch:'Phuket',revenue:78000,segment:'Insurance',date:'2024-02'},
+  {cus_id:'C005',txn_id:'T005',service:'ICL',branch:'Chiang Mai',revenue:95000,segment:'Premium',date:'2024-03'},
+  {cus_id:'C006',txn_id:'T006',service:'LASIK',branch:'Bangkok Central',revenue:82000,segment:'Standard',date:'2024-03'},
+  {cus_id:'C007',txn_id:'T007',service:'Glaucoma Treatment',branch:'Phuket',revenue:55000,segment:'Insurance',date:'2024-04'},
+  {cus_id:'C008',txn_id:'T008',service:'PRK',branch:'Bangkok Central',revenue:68000,segment:'Standard',date:'2024-04'},
+  {cus_id:'C009',txn_id:'T009',service:'Cataract Surgery',branch:'Chiang Mai',revenue:115000,segment:'Premium',date:'2024-05'},
+  {cus_id:'C010',txn_id:'T010',service:'LASIK',branch:'Phuket',revenue:80000,segment:'Standard',date:'2024-05'},
+  {cus_id:'C011',txn_id:'T011',service:'ICL',branch:'Bangkok Central',revenue:98000,segment:'Premium',date:'2024-06'},
+  {cus_id:'C001',txn_id:'T012',service:'LASIK',branch:'Bangkok Central',revenue:85000,segment:'Premium',date:'2024-06'},
+  {cus_id:'C012',txn_id:'T013',service:'Glaucoma Treatment',branch:'Chiang Mai',revenue:52000,segment:'Insurance',date:'2024-07'},
+  {cus_id:'C013',txn_id:'T014',service:'PRK',branch:'Phuket',revenue:65000,segment:'Standard',date:'2024-07'},
+  {cus_id:'C014',txn_id:'T015',service:'LASIK',branch:'Bangkok Central',revenue:88000,segment:'Premium',date:'2024-08'},
+  {cus_id:'C015',txn_id:'T016',service:'Cataract Surgery',branch:'Phuket',revenue:118000,segment:'Insurance',date:'2024-08'},
+  {cus_id:'C016',txn_id:'T017',service:'ICL',branch:'Chiang Mai',revenue:92000,segment:'Premium',date:'2024-09'},
+  {cus_id:'C017',txn_id:'T018',service:'LASIK',branch:'Bangkok Central',revenue:84000,segment:'Standard',date:'2024-09'},
+  {cus_id:'C018',txn_id:'T019',service:'Glaucoma Treatment',branch:'Phuket',revenue:58000,segment:'Insurance',date:'2024-10'},
+  {cus_id:'C019',txn_id:'T020',service:'PRK',branch:'Bangkok Central',revenue:70000,segment:'Standard',date:'2024-10'},
+  {cus_id:'C020',txn_id:'T021',service:'LASIK',branch:'Chiang Mai',revenue:79000,segment:'Standard',date:'2024-11'},
+  {cus_id:'C021',txn_id:'T022',service:'Cataract Surgery',branch:'Bangkok Central',revenue:122000,segment:'Premium',date:'2024-11'},
+  {cus_id:'C022',txn_id:'T023',service:'ICL',branch:'Phuket',revenue:97000,segment:'Premium',date:'2024-12'},
+  {cus_id:'C023',txn_id:'T024',service:'LASIK',branch:'Chiang Mai',revenue:83000,segment:'Standard',date:'2024-12'},
+];
+
+const PALETTE = ['#3266ad','#1D9E75','#D85A30','#7F77DD','#BA7517','#D4537E','#378ADD','#639922'];
+
+let allData = SAMPLE;
+let charts = {};
+
+function fmt(n){return '$'+(n>=1000000?(n/1000000).toFixed(1)+'M':n>=1000?(n/1000).toFixed(0)+'K':n.toLocaleString());}
+function fmtFull(n){return '$'+Math.round(n).toLocaleString();}
+
+function groupBy(arr,key){
+  return arr.reduce((acc,r)=>{acc[r[key]]=(acc[r[key]]||0)+r.revenue;return acc;},{});
+}
+function groupCount(arr,key){
+  return arr.reduce((acc,r)=>{acc[r[key]]=(acc[r[key]]||0)+1;return acc;},{});
+}
+
+function buildFilters(data){
+  const branches=[...new Set(data.map(r=>r.branch))].sort();
+  const bf=document.getElementById('branch-filter');
+  const curr=bf.value;
+  bf.innerHTML='<option value="all">All branches</option>'+branches.map(b=>`<option value="${b}">${b}</option>`).join('');
+  if(branches.includes(curr))bf.value=curr;
+
+  const dates=[...new Set(data.map(r=>r.date||''))].filter(Boolean).sort();
+  const months=[...new Set(dates.map(d=>d.slice(0,7)))].sort();
+  const pf=document.getElementById('period-filter');
+  const currp=pf.value;
+  pf.innerHTML='<option value="all">All periods</option>'+months.map(m=>`<option value="${m}">${m}</option>`).join('');
+  if(months.includes(currp))pf.value=currp;
+}
+
+function filteredData(){
+  let d=allData;
+  const b=document.getElementById('branch-filter').value;
+  const p=document.getElementById('period-filter').value;
+  if(b!=='all')d=d.filter(r=>r.branch===b);
+  if(p!=='all')d=d.filter(r=>(r.date||'').slice(0,7)===p);
+  return d;
+}
+
+function updateMetrics(data){
+  const rev=data.reduce((s,r)=>s+r.revenue,0);
+  const txns=data.length;
+  const avg=txns?rev/txns:0;
+  const cus=new Set(data.map(r=>r.cus_id)).size;
+  document.getElementById('m-revenue').textContent=fmt(rev);
+  document.getElementById('m-txns').textContent=txns.toLocaleString();
+  document.getElementById('m-avg').textContent=fmt(avg);
+  document.getElementById('m-cus').textContent=cus.toLocaleString();
+  document.getElementById('m-revenue-sub').textContent=txns+' transactions recorded';
+  document.getElementById('m-txns-sub').textContent=cus+' unique customers';
+  document.getElementById('m-avg-sub').textContent='per transaction';
+  document.getElementById('m-cus-sub').textContent=fmtFull(rev)+' total';
+}
+
+function makeLegend(elId,labels,colors){
+  const el=document.getElementById(elId);
+  el.innerHTML=labels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span>${l}</span>`).join('');
+}
+
+function trendData(data){
+  const byMonth={};
+  data.forEach(r=>{
+    const m=r.date?(r.date.slice(0,7)):'Unknown';
+    byMonth[m]=(byMonth[m]||0)+r.revenue;
+  });
+  const sorted=Object.keys(byMonth).sort();
+  return {labels:sorted,values:sorted.map(m=>byMonth[m])};
+}
+
+function destroyChart(key){if(charts[key]){charts[key].destroy();delete charts[key];}}
+
+function renderCharts(data){
+  const trend=trendData(data);
+  destroyChart('trend');
+  charts.trend=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:trend.labels,datasets:[{label:'Revenue',data:trend.values,borderColor:'#3266ad',backgroundColor:'rgba(50,102,173,0.08)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#3266ad'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{autoSkip:true,maxRotation:45},grid:{display:false}}}}
+  });
+
+  const svc=groupBy(data,'service');
+  const svcLabels=Object.keys(svc).sort((a,b)=>svc[b]-svc[a]);
+  const svcVals=svcLabels.map(k=>svc[k]);
+  const total=svcVals.reduce((a,b)=>a+b,0);
+  makeLegend('service-legend',svcLabels.map((l,i)=>`${l} ${total?Math.round(svcVals[i]/total*100)+'%':''}`),PALETTE);
+  destroyChart('service');
+  charts.service=new Chart(document.getElementById('serviceChart'),{
+    type:'doughnut',
+    data:{labels:svcLabels,datasets:[{data:svcVals,backgroundColor:PALETTE.slice(0,svcLabels.length),borderWidth:2,borderColor:'transparent'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const v=ctx.parsed;const pct=total?Math.round(v/total*100):0;return ` ${fmt(v)} (${pct}%)`;}}}}}
+  });
+
+  const br=groupBy(data,'branch');
+  const brLabels=Object.keys(br).sort((a,b)=>br[b]-br[a]);
+  destroyChart('branch');
+  const brH=Math.max(200,brLabels.length*44+60);
+  document.getElementById('branchChart').parentElement.style.height=brH+'px';
+  charts.branch=new Chart(document.getElementById('branchChart'),{
+    type:'bar',
+    data:{labels:brLabels,datasets:[{label:'Revenue',data:brLabels.map(k=>br[k]),backgroundColor:PALETTE[0]+'cc',borderColor:PALETTE[0],borderWidth:1,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(128,128,128,0.1)'}},y:{grid:{display:false}}}}
+  });
+
+  const seg=groupCount(data,'segment');
+  const segLabels=Object.keys(seg).sort((a,b)=>seg[b]-seg[a]);
+  const segVals=segLabels.map(k=>seg[k]);
+  const segTotal=segVals.reduce((a,b)=>a+b,0);
+  makeLegend('seg-legend',segLabels.map((l,i)=>`${l} ${segTotal?Math.round(segVals[i]/segTotal*100)+'%':''}`),PALETTE.slice(2));
+  destroyChart('seg');
+  charts.seg=new Chart(document.getElementById('segChart'),{
+    type:'bar',
+    data:{labels:segLabels,datasets:[{data:segVals,backgroundColor:PALETTE.slice(2,2+segLabels.length),borderWidth:0,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>v},grid:{color:'rgba(128,128,128,0.1)'}}}}
+  });
+}
+
+function render(){
+  const data=filteredData();
+  updateMetrics(data);
+  renderCharts(data);
+}
+
+document.getElementById('branch-filter').addEventListener('change',render);
+document.getElementById('period-filter').addEventListener('change',render);
+
+document.getElementById('csv-input').addEventListener('change',function(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  Papa.parse(file,{
+    header:true,skipEmptyLines:true,
+    complete:function(res){
+      const rows=res.data.map(r=>({
+        cus_id:(r.cus_id||r['Customer ID']||'').trim(),
+        txn_id:(r.txn_id||r['Transaction ID']||'').trim(),
+        service:(r.service||r['Service']||'').trim(),
+        branch:(r.branch||r['Branch']||'').trim(),
+        revenue:parseFloat(r.revenue||r['Revenue']||0),
+        segment:(r.segment||r['Segment']||'').trim(),
+        date:(r.date||r['Date']||'').trim().slice(0,7),
+      })).filter(r=>r.txn_id&&r.revenue>0);
+      if(rows.length===0){alert('No valid rows found. Check column names: cus_id, txn_id, service, branch, revenue, segment');return;}
+      allData=rows;
+      buildFilters(allData);
+      document.getElementById('data-meta').textContent=`${rows.length} rows loaded from ${file.name}`;
+      render();
+    },
+    error:function(){alert('Could not parse CSV. Please check the file format.');}
+  });
+  this.value='';
+});
+
+buildFilters(allData);
+render();
+</script>
